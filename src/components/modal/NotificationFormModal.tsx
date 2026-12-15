@@ -16,18 +16,38 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 import TextInputField from "../field/TextInputField";
-import SelectInputField from "../field/SelectInputField";
-import { useExamTypes } from "@/hooks/useExamTypes";
 import { SendNotificationPayload } from "@/service/notification.service";
+import SearchInfiniteMultiSelectField from "../field/SearchInfiniteMultiSelectField";
+import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
+import { examTypeService } from "@/service/examTypes.service";
 
-const schema = z.object({
-  title: z.string().min(1, "Title is required").max(255),
-  body: z.string().min(1, "Description is required").max(1000),
-  exam_type_id: z.string().min(1, "Exam type is required"),
-  send_and_store: z.boolean(),
-});
+const schema = z
+  .object({
+    title: z.string().min(1, "Title is required").max(255),
+    body: z.string().min(1, "Description is required").max(1000),
+    audience: z.enum(["all", "exam_types"]),
+    exam_type_id: z.array(z.string()),
+    send_and_store: z.boolean(),
+  })
+  .superRefine((val, ctx) => {
+    if (val.audience === "exam_types" && val.exam_type_id.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["exam_type_id"],
+        message: "Select at least one exam type",
+      });
+    }
+  });
 
 type FormValues = z.infer<typeof schema>;
+
+const DEFAULTS: FormValues = {
+  title: "",
+  body: "",
+  audience: "all",
+  exam_type_id: [],
+  send_and_store: false,
+};
 
 interface NotificationFormModalProps {
   open: boolean;
@@ -51,46 +71,59 @@ export function NotificationFormModal({
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      title: "",
-      body: "",
-      exam_type_id: "",
-      send_and_store: false,
-    },
+    defaultValues: DEFAULTS,
   });
 
-  const { data: examTypesData, isLoading: isLoadingExamTypes } = useExamTypes();
-
-  const examTypeOptions = React.useMemo(() => {
-    const list: any[] =
-      (examTypesData as any)?.data?.data?.data ??
-      (examTypesData as any)?.data?.data ??
-      (examTypesData as any)?.data ??
-      [];
-    return (Array.isArray(list) ? list : []).map((t) => ({
-      value: String(t.id),
-      label: t.name,
-    }));
-  }, [examTypesData]);
+  const audience = watch("audience");
 
   React.useEffect(() => {
-    if (open) {
-      reset({ title: "", body: "", exam_type_id: "", send_and_store: false });
-    }
+    if (open) reset(DEFAULTS);
   }, [open, reset]);
 
+  const fetchExamTypes = React.useCallback(
+    async ({
+      page,
+      per_page,
+      search,
+    }: {
+      page: number;
+      per_page: number;
+      search: string;
+    }) => {
+      const res: any = await examTypeService.getAllExamType({
+        page,
+        per_page,
+        search,
+      } as any);
+
+      const payload = res?.data ?? res;
+      const items = Array.isArray(payload)
+        ? payload
+        : (payload?.items ?? payload?.data ?? []);
+
+      return {
+        items,
+        page: payload?.page ?? payload?.current_page ?? page,
+        totalPage: payload?.total_page ?? payload?.last_page ?? 1,
+      };
+    },
+    [],
+  );
+
   const handleFormSubmit = async (values: FormValues) => {
+    const toAll = values.audience === "all";
     await onSubmitAction({
       title: values.title,
       body: values.body,
-      exam_type_id: Number(values.exam_type_id),
+      send_to_all: toAll,
+      exam_type_id: toAll ? [] : values.exam_type_id.map(Number),
       send_and_store: values.send_and_store,
     });
   };
 
   const handleDialogChange = (value: boolean) => {
     if (!value && !isSubmitting && !isLoading) {
-      reset();
+      reset(DEFAULTS);
       onCloseAction();
     }
   };
@@ -126,20 +159,53 @@ export function NotificationFormModal({
             required
           />
 
-          <SelectInputField
-            label="Exam Type"
-            placeholder="Select exam type"
-            name="exam_type_id"
-            options={examTypeOptions}
-            value={watch("exam_type_id")}
-            onChangeAction={(val) =>
-              setValue("exam_type_id", String(val), { shouldValidate: true })
-            }
-            error={errors.exam_type_id?.message}
-            disabled={disabled || isLoadingExamTypes}
-            showAll={false}
-            required
-          />
+          <div className="space-y-2">
+            <Label>
+              Send to <span className="text-red-500">*</span>
+            </Label>
+            <RadioGroup
+              value={audience}
+              onValueChange={(v) => {
+                setValue("audience", v as "all" | "exam_types");
+                if (v === "all")
+                  setValue("exam_type_id", [], { shouldValidate: true });
+              }}
+              className="flex gap-6"
+              disabled={disabled}
+            >
+              <div className="flex items-center gap-2">
+                <RadioGroupItem value="all" id="aud-all" />
+                <Label htmlFor="aud-all" className="cursor-pointer">
+                  All users
+                </Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <RadioGroupItem value="exam_types" id="aud-exam" />
+                <Label htmlFor="aud-exam" className="cursor-pointer">
+                  Specific exam types
+                </Label>
+              </div>
+            </RadioGroup>
+          </div>
+
+          {audience === "exam_types" && (
+            <SearchInfiniteMultiSelectField
+              label="Exam Types"
+              placeholder="Select exam types"
+              searchPlaceholder="Search exam types..."
+              queryKey="exam-types"
+              perPage={20}
+              required
+              disabled={disabled}
+              value={watch("exam_type_id")}
+              onValueChange={(vals) =>
+                setValue("exam_type_id", vals, { shouldValidate: true })
+              }
+              error={errors.exam_type_id?.message}
+              fetchPage={fetchExamTypes}
+              mapItem={(t: any) => ({ value: String(t.id), label: t.name })}
+            />
+          )}
 
           <div className="flex items-center gap-2">
             <Checkbox
