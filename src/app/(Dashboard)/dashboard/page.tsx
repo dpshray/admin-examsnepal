@@ -9,6 +9,7 @@ import {
   Flag,
   HelpCircle,
   LayoutDashboard,
+  School,
   Wallet,
 } from "lucide-react";
 import PageHeader from "@/components/header/PageHeader";
@@ -118,10 +119,11 @@ export default function DashboardPage() {
       <section className="space-y-3" aria-label="Needs attention">
         <SectionTitle>Needs attention</SectionTitle>
         {!queues ? (
-          !summaryQuery.isError && <SkeletonGrid count={3} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" />
+          !summaryQuery.isError && <SkeletonGrid count={4} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" />
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <QueueCard href="/doubts" icon={HelpCircle} label="Unresolved doubts" count={queues.open_doubts} />
+            <QueueCard href="/classes?status=pending" icon={School} label="Classes awaiting approval" count={queues.pending_institutes ?? 0} detail="Review pending signups" />
             <QueueCard href="/forum-reports" icon={Flag} label="Forum reports" count={queues.forum_reports} />
             <QueueCard href="/payouts" icon={Wallet} label="Pending teacher payouts" count={queues.pending_payouts} detail={fmtNpr(queues.pending_payouts_amount)} />
           </div>
