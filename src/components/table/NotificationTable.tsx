@@ -16,13 +16,15 @@ import {
 } from "@/hooks/use-notification";
 import { NotificationFormModal } from "../modal/NotificationFormModal";
 import { formatDate, formatTime, parseApiDate } from "@/lib/utils";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { Button } from "../ui/button";
 
 type NotificationType = "NEW_EXAM" | "BULK_NOTIFICATION" | (string & {});
 
 interface NotificationExam {
   exam_name: string;
   exam_type_id: number;
-  exam_category: string;
+  exam_category?: string;
 }
 
 interface NotificationItem {
@@ -30,9 +32,12 @@ interface NotificationItem {
   title: string;
   body: string;
   type: NotificationType;
-  exam: NotificationExam | null;
+  exam: NotificationExam | NotificationExam[] | null;
   notified_at: string;
 }
+
+const normalizeExams = (exam: NotificationItem["exam"]): NotificationExam[] =>
+  !exam ? [] : Array.isArray(exam) ? exam : [exam];
 
 const humanize = (value?: string) =>
   value
@@ -42,6 +47,76 @@ const humanize = (value?: string) =>
         .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
         .join(" ")
     : "-";
+
+const VISIBLE_CHIPS = 2;
+
+function ExamCell({ item }: { item: NotificationItem }) {
+  const exams = normalizeExams(item.exam);
+
+  if (exams.length === 0) {
+    return <span className="text-gray-500">-</span>;
+  }
+
+  if (!Array.isArray(item.exam)) {
+    const e = exams[0];
+    return (
+      <div className="flex flex-col">
+        <span className="font-medium text-gray-900">{e.exam_name}</span>
+      </div>
+    );
+  }
+
+  const visible = exams.slice(0, VISIBLE_CHIPS);
+  const hidden = exams.slice(VISIBLE_CHIPS);
+
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      {visible.map((e) => (
+        <Badge
+          key={e.exam_type_id}
+          variant="outline"
+          className="max-w-32 font-normal"
+          title={e.exam_name}
+        >
+          <span className="truncate">{e.exam_name}</span>
+        </Badge>
+      ))}
+
+      {hidden.length > 0 && (
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="text-blue-600"
+            >
+              +{hidden.length} more
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-64 p-0">
+            <div className="border-b px-3 py-2 text-xs font-medium text-muted-foreground">
+              {exams.length} exam types
+            </div>
+            <ul
+              className="max-h-60 divide-y overflow-y-auto"
+              onWheel={(e) => e.stopPropagation()}
+            >
+              {exams.map((e) => (
+                <li
+                  key={e.exam_type_id}
+                  className="px-3 py-2 text-sm text-gray-900"
+                >
+                  {e.exam_name}
+                </li>
+              ))}
+            </ul>
+          </PopoverContent>
+        </Popover>
+      )}
+    </div>
+  );
+}
 
 export default function NotificationTable() {
   const [currentPage, setCurrentPage] = useState(1);
@@ -124,7 +199,7 @@ export default function NotificationTable() {
         header: "Description",
         size: 300,
         cell: ({ row }) => (
-          <p className="line-clamp-2 max-w-87.5 whitespace-normal wrap-break-word text-gray-900">
+          <p className="line-clamp-3 max-w-87.5 whitespace-normal wrap-break-word text-gray-900">
             {row.original.body}
           </p>
         ),
@@ -146,20 +221,7 @@ export default function NotificationTable() {
         id: "exam",
         header: "Exam",
         size: 200,
-        cell: ({ row }) => {
-          const exam = row.original.exam;
-          if (!exam) return <span className="text-gray-500">-</span>;
-          return (
-            <div className="flex flex-col gap-1">
-              <span className="font-medium text-gray-900">
-                {exam.exam_name}
-              </span>
-              <Badge variant="outline" className="w-fit">
-                {humanize(exam.exam_category)}
-              </Badge>
-            </div>
-          );
-        },
+        cell: ({ row }) => <ExamCell item={row.original} />,
         enableSorting: false,
       },
       {

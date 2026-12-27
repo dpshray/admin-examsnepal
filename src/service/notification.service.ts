@@ -4,7 +4,8 @@ import HttpService from "@/service/http.service";
 export interface SendNotificationPayload {
   title: string;
   body: string;
-  exam_type_id: number;
+  send_to_all: boolean;
+  exam_type_id: number[];
   send_and_store: boolean;
 }
 
