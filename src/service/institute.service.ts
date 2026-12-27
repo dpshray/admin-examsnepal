@@ -17,6 +17,18 @@ class InstituteService extends HttpService {
         }
     }
 
+    async approveInstitute(id: number) {
+        try {
+            return await this.postRequest({
+                url: `/admin/institutes/${id}/approve`,
+                config: { auth: true },
+            });
+        } catch (error) {
+            console.error("Error approving institute:", error);
+            throw error;
+        }
+    }
+
     async toggleStatus(id: number) {
         try {
             return await this.postRequest({
@@ -25,6 +37,31 @@ class InstituteService extends HttpService {
             });
         } catch (error) {
             console.error("Error toggling institute status:", error);
+            throw error;
+        }
+    }
+
+    async deleteInstitute(id: number) {
+        try {
+            return await this.deleteRequest({
+                url: `/admin/institutes/${id}`,
+                config: { auth: true },
+            });
+        } catch (error) {
+            console.error("Error deleting institute:", error);
+            throw error;
+        }
+    }
+
+    async bulkDeleteInstitutes(ids: number[]) {
+        try {
+            return await this.postRequest({
+                url: "/admin/institutes/bulk-delete",
+                data: { ids },
+                config: { auth: true },
+            });
+        } catch (error) {
+            console.error("Error bulk deleting institutes:", error);
             throw error;
         }
     }

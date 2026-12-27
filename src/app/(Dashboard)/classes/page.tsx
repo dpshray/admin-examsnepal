@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { InstitutesTable } from "@/components/table/institutes-table";
 
 export default function ClassesPage() {
@@ -10,13 +11,15 @@ export default function ClassesPage() {
                     Classes
                 </h1>
                 <p className="text-sm sm:text-base text-muted-foreground max-w-2xl">
-                    Teachers and institutes registered on the corporate dashboard. Disabled accounts cannot log in and are hidden from the public classes page.
+                    Teachers and institutes registered on the corporate dashboard. New signups start as pending and stay hidden from the public classes page until approved.
                 </p>
             </div>
 
             <div className="rounded-xl border bg-card shadow-sm">
                 <div className="p-4 sm:p-6">
-                    <InstitutesTable />
+                    <Suspense fallback={null}>
+                        <InstitutesTable />
+                    </Suspense>
                 </div>
             </div>
         </div>
