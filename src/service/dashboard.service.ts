@@ -11,11 +11,8 @@ export interface DashboardSummary {
   queues: {
     open_doubts: number;
     forum_reports: number;
-    pending_notices: number;
-    notice_reports: number;
     pending_payouts: number;
     pending_payouts_amount: number;
-    failed_fetches_24h: number;
   };
 }
 

@@ -9,8 +9,6 @@ import {
   Flag,
   HelpCircle,
   LayoutDashboard,
-  Megaphone,
-  Radar,
   Wallet,
 } from "lucide-react";
 import PageHeader from "@/components/header/PageHeader";
@@ -120,14 +118,12 @@ export default function DashboardPage() {
       <section className="space-y-3" aria-label="Needs attention">
         <SectionTitle>Needs attention</SectionTitle>
         {!queues ? (
-          !summaryQuery.isError && <SkeletonGrid count={5} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" />
+          !summaryQuery.isError && <SkeletonGrid count={3} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" />
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <QueueCard href="/doubts" icon={HelpCircle} label="Unresolved doubts" count={queues.open_doubts} />
-            <QueueCard href="/notices" icon={Megaphone} label="Notices awaiting review" count={queues.pending_notices + queues.notice_reports} detail={queues.notice_reports ? `Includes ${fmtInt(queues.notice_reports)} reported` : undefined} />
             <QueueCard href="/forum-reports" icon={Flag} label="Forum reports" count={queues.forum_reports} />
             <QueueCard href="/payouts" icon={Wallet} label="Pending teacher payouts" count={queues.pending_payouts} detail={fmtNpr(queues.pending_payouts_amount)} />
-            <QueueCard href="/notice-fetch-logs" icon={Radar} label="Failed fetches · 24 hours" count={queues.failed_fetches_24h} detail="Check the fetch logs" />
           </div>
         )}
       </section>
