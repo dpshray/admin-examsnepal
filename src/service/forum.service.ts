@@ -2,6 +2,74 @@ import { GetParams } from "@/config/app-constant";
 import HttpServices from "./http.service";
 
 class ForumService extends HttpServices {
+  async getAllForums(params?: GetParams) {
+    try {
+      const response = await this.getRequest({
+        url: "/admin/forum/questions",
+        config: { auth: true, params },
+      });
+      return response?.data;
+    } catch (error) {
+      console.error(`Error fetching forums: ${error}`);
+      throw error;
+    }
+  }
+
+  async createTopic(question: string, exam_type_id: number) {
+    try {
+      const response = await this.postRequest({
+        url: "/admin/forum/questions",
+        config: { auth: true },
+        data: { question, exam_type_id },
+      });
+      return response?.data;
+    } catch (error) {
+      console.error(`Error creating forum: ${error}`);
+      throw error;
+    }
+  }
+
+  async updateTopic(id: number, question: string, exam_type_id: number) {
+    try {
+      const response = await this.putRequest({
+        url: `/admin/forum/questions/${id}`,
+        config: { auth: true },
+        data: { question, exam_type_id },
+      });
+      return response?.data;
+    } catch (error) {
+      console.error(`Error updating forum: ${error}`);
+      throw error;
+    }
+  }
+
+  async deleteForum(id: number) {
+    try {
+      const response = await this.deleteRequest({
+        url: `/admin/forum/questions/${id}`,
+        config: { auth: true },
+      });
+      return response?.data;
+    } catch (error) {
+      console.error(`Error deleting forum: ${error}`);
+      throw error;
+    }
+  }
+
+  async getDiscussionEngagement(id: number, params?: GetParams) {
+    try {
+      const response = await this.getRequest({
+        url: `/admin/forum/questions/${id}/engagement`,
+        config: { auth: true, params },
+      });
+      return response?.data;
+    } catch (error) {
+      console.error(`Error fetching discussion engagement: ${error}`);
+      throw error;
+    }
+  }
+
+  //forum-reports
   async getAllForumReports(params?: GetParams) {
     try {
       const response = await this.getRequest({
@@ -10,7 +78,7 @@ class ForumService extends HttpServices {
       });
       return response?.data;
     } catch (error) {
-      console.error(`Error fetching blogs: ${error}`);
+      console.error(`Error fetching forum reports: ${error}`);
       throw error;
     }
   }
@@ -37,7 +105,7 @@ class ForumService extends HttpServices {
       });
       return response;
     } catch (error) {
-      console.error(`Error blocking forum user: ${error}`);
+      console.error(`Error fetching blocked users: ${error}`);
       throw error;
     }
   }
