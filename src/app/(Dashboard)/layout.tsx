@@ -26,6 +26,7 @@ import {
   School,
   Globe,
   Bell,
+  MessagesSquare,
 } from "lucide-react";
 import authService from "@/service/auth.service";
 import Image from "next/image";
@@ -94,6 +95,11 @@ const navGroups: NavGroup[] = [
         label: "Teacher Payouts",
         href: "/payouts",
         icon: Wallet,
+      },
+      {
+        label: "Forum",
+        href: "/forum",
+        icon: MessagesSquare,
       },
       {
         label: "Forum Reports",
