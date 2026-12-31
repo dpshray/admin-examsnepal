@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
+import { Check, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ReusableDataTable } from "./ReusableDataTable";
 import { NoDataFound } from "@/lib/helper";
@@ -11,9 +12,14 @@ import { useGetDiscussionEngagement } from "@/hooks/use-forum";
 interface AnswerItem {
   id: number;
   user_id: number;
-  answer: string;
+  answer: string | null;
   created_at: string;
   is_deleted: string;
+  forum_question_mcqs?: {
+    id: number;
+    option: string;
+    is_correct: string | number | boolean;
+  } | null;
   student_profile?: { name: string; email: string } | null;
 }
 
@@ -26,7 +32,7 @@ export default function EngagementTable({ topicId }: { topicId: number }) {
     { page: currentPage, per_page: 10, search: searchQuery } as any,
   );
 
-  const result = data?.data;
+  const result = (data as any)?.data;
   const answers: AnswerItem[] = result?.data ?? [];
   const totalPages: number = result?.last_page ?? 1;
   const totalItems: number = result?.total ?? 0;
@@ -42,16 +48,39 @@ export default function EngagementTable({ topicId }: { topicId: number }) {
         accessorKey: "answer",
         header: "Answer",
         size: 420,
-        cell: ({ row }) => (
-          <div className="max-w-xl space-y-1">
-            <p className="whitespace-pre-wrap wrap-break-word text-sm leading-6 text-gray-900">
-              {row.original.answer}
-            </p>
-            {row.original.is_deleted === "1" && (
-              <Badge variant="destructive">Deleted</Badge>
-            )}
-          </div>
-        ),
+        cell: ({ row }) => {
+          const { answer, forum_question_mcqs: mcq, is_deleted } = row.original;
+          const correct = Number(mcq?.is_correct) === 1;
+          return (
+            <div className="max-w-xl space-y-1">
+              <p className="whitespace-pre-wrap wrap-break-word text-sm leading-6 text-gray-900">
+                {mcq?.option ?? answer ?? "-"}
+              </p>
+              <div className="flex gap-2">
+                {mcq && (
+                  <Badge
+                    variant="outline"
+                    className={
+                      correct
+                        ? "border-green-200 bg-green-50 text-green-700"
+                        : "border-red-200 bg-red-50 text-red-700"
+                    }
+                  >
+                    {correct ? (
+                      <Check className="mr-1 h-3 w-3" />
+                    ) : (
+                      <X className="mr-1 h-3 w-3" />
+                    )}
+                    {correct ? "Correct" : "Wrong"}
+                  </Badge>
+                )}
+                {is_deleted === "1" && (
+                  <Badge variant="destructive">Deleted</Badge>
+                )}
+              </div>
+            </div>
+          );
+        },
       },
       {
         id: "student",

@@ -1,5 +1,6 @@
 import { GetParams } from "@/config/app-constant";
 import HttpServices from "./http.service";
+import { ForumFormValues } from "@/components/modal/ForumFormModal";
 
 class ForumService extends HttpServices {
   async getAllForums(params?: GetParams) {
@@ -15,12 +16,12 @@ class ForumService extends HttpServices {
     }
   }
 
-  async createTopic(question: string, exam_type_id: number) {
+  async createTopic(data: ForumFormValues) {
     try {
       const response = await this.postRequest({
         url: "/admin/forum/questions",
         config: { auth: true },
-        data: { question, exam_type_id },
+        data,
       });
       return response?.data;
     } catch (error) {
@@ -29,12 +30,12 @@ class ForumService extends HttpServices {
     }
   }
 
-  async updateTopic(id: number, question: string, exam_type_id: number) {
+  async updateTopic(id: number, data: ForumFormValues) {
     try {
       const response = await this.putRequest({
         url: `/admin/forum/questions/${id}`,
         config: { auth: true },
-        data: { question, exam_type_id },
+        data,
       });
       return response?.data;
     } catch (error) {
@@ -52,6 +53,20 @@ class ForumService extends HttpServices {
       return response?.data;
     } catch (error) {
       console.error(`Error deleting forum: ${error}`);
+      throw error;
+    }
+  }
+
+  async deleteMcqOption(id: number) {
+    try {
+      const response = await this.deleteRequest({
+        url: `/admin/deletemcq/${id}`,
+        config: {
+          auth: true,
+        },
+      });
+      return response?.data;
+    } catch (error) {
       throw error;
     }
   }

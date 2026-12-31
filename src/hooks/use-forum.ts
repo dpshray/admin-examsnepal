@@ -1,3 +1,4 @@
+import { ForumFormValues } from "@/components/modal/ForumFormModal";
 import { GetParams } from "@/config/app-constant";
 import forumService from "@/service/forum.service";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,8 +22,7 @@ export const useGetDiscussionEngagement = (id?: number, params?: GetParams) => {
 export const useCreateTopic = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: { question: string; exam_type_id: number }) =>
-      forumService.createTopic(data.question, data.exam_type_id),
+    mutationFn: (data: ForumFormValues) => forumService.createTopic(data),
     onSuccess: () => {
       toast.success("Topic created successfully");
       queryClient.invalidateQueries({ queryKey: ["forums"] });
@@ -36,11 +36,8 @@ export const useCreateTopic = () => {
 export const useUpdateTopic = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: {
-      id: number;
-      question: string;
-      exam_type_id: number;
-    }) => forumService.updateTopic(data.id, data.question, data.exam_type_id),
+    mutationFn: ({ id, ...data }: ForumFormValues & { id: number }) =>
+      forumService.updateTopic(id, data),
     onSuccess: () => {
       toast.success("Topic updated successfully");
       queryClient.invalidateQueries({ queryKey: ["forums"] });
@@ -64,6 +61,20 @@ export const useDeleteForum = () => {
     },
   });
 };
+
+export function useDeleteMcqOption() {
+  return useMutation({
+    mutationFn: (id: number) => forumService.deleteMcqOption(id),
+    onSuccess: (data) => {
+      toast.success(data?.message || "Option deleted successfully");
+    },
+    onError: (error: any) => {
+      toast.error(
+        error?.data?.message || error?.message || "Failed to delete option",
+      );
+    },
+  });
+}
 
 //forum-reports
 export const useGetAllForumReports = (params?: GetParams) => {
