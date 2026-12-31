@@ -13,6 +13,7 @@ import { formatDate, formatTime, parseApiDate } from "@/lib/utils";
 import {
   useCreateTopic,
   useDeleteForum,
+  useDeleteMcqOption,
   useGetAllForums,
   useUpdateTopic,
 } from "@/hooks/use-forum";
@@ -29,8 +30,9 @@ export interface ForumItem {
   bookmarks_count: string;
   created_at: string;
   exam_type: { id: number; name: string } | null;
-  admin: { id: number; name?: string } | null;
+  admin: { id: number; fullname?: string } | null;
   student_profile: { id: number; name: string; email: string } | null;
+  mcqs?: { id: number; option: string; is_correct: unknown }[];
 }
 
 const initials = (name: string) =>
@@ -49,19 +51,24 @@ export default function ForumTable() {
   const [deleting, setDeleting] = useState<ForumItem | null>(null);
   const [isFormOpen, setFormOpen] = useState(false);
 
-  const { data, isLoading, isError, error } = useGetAllForums({
+  const { data, isLoading, isError, error, refetch } = useGetAllForums({
     page: currentPage,
     per_page: 15,
     search: searchQuery,
   } as any);
 
-  const forums: ForumItem[] = data?.data ?? [];
-  const totalPages: number = data?.last_page ?? 1;
-  const totalItems: number = data?.total ?? 0;
+  // works whether or not the paginator is wrapped in an extra `data`
+  const paginator: any = Array.isArray((data as any)?.data)
+    ? data
+    : (data as any)?.data;
+  const forums: ForumItem[] = paginator?.data ?? [];
+  const totalPages: number = paginator?.last_page ?? 1;
+  const totalItems: number = paginator?.total ?? 0;
 
   const { mutateAsync: createTopic, isPending: creating } = useCreateTopic();
   const { mutateAsync: updateTopic, isPending: updating } = useUpdateTopic();
   const { mutate: deleteForum, isPending: deletePending } = useDeleteForum();
+  const { mutateAsync: deleteOption } = useDeleteMcqOption();
 
   const handleSearch = useCallback((value: string) => {
     setSearchQuery(value);
@@ -94,21 +101,53 @@ export default function ForumTable() {
     deleteForum(deleting.id, { onSuccess: () => setDeleting(null) });
   };
 
+  const handleDeleteOption = async (mcqId: number) => {
+    await deleteOption(mcqId);
+    await refetch();
+  };
+
   const columns: ColumnDef<ForumItem>[] = useMemo(
     () => [
       {
         accessorKey: "question",
         header: "Topic",
         size: 340,
-        cell: ({ row }) => (
-          <Link
-            href={`/forum/${row.original.id}`}
-            title={row.original.question}
-            className="line-clamp-2 max-w-96 whitespace-normal wrap-break-word text-sm font-medium leading-6 text-gray-900 hover:text-blue-600 hover:underline"
-          >
-            {row.original.question}
-          </Link>
-        ),
+        cell: ({ row }) => {
+          const { id, question, mcqs } = row.original;
+          return (
+            <div className="max-w-96 space-y-1.5 whitespace-normal">
+              <Link
+                href={`/forum/${id}`}
+                title={question}
+                className="line-clamp-2 wrap-break-word text-sm font-medium leading-6 text-gray-900 hover:text-blue-600 hover:underline"
+              >
+                {question}
+              </Link>
+              {!!mcqs?.length && (
+                <div className="flex flex-wrap gap-1">
+                  <Badge variant="secondary">MCQ</Badge>
+                  {mcqs.map((m) => {
+                    const correct = Number(m.is_correct) === 1;
+                    return (
+                      <Badge
+                        key={m.id}
+                        variant="outline"
+                        className={
+                          correct
+                            ? "border-green-200 bg-green-50 text-green-700"
+                            : "text-gray-600"
+                        }
+                      >
+                        {correct && "✓ "}
+                        {m.option}
+                      </Badge>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        },
       },
       {
         id: "exam_type",
@@ -131,7 +170,7 @@ export default function ForumTable() {
         cell: ({ row }) => {
           const { created_by_admin, admin, student_profile } = row.original;
           const name = created_by_admin
-            ? (admin?.name ?? "Admin")
+            ? (admin?.fullname ?? "Admin")
             : (student_profile?.name ?? "Student");
           return (
             <div className="flex items-center gap-3">
@@ -286,6 +325,7 @@ export default function ForumTable() {
         topic={editing}
         onCloseAction={() => setFormOpen(false)}
         onSubmitAction={handleSubmit}
+        onDeleteOptionAction={handleDeleteOption}
         isLoading={creating || updating}
       />
     </div>
